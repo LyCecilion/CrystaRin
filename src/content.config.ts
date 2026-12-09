@@ -60,7 +60,13 @@ type ContentCollection<T> = CollectionConfig<
 >;
 
 const postsCollection: ContentCollection<PostData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/posts" }),
+	loader: glob({
+		pattern:
+			process.env.CRYSTARIN_CODE_GROUP_FIXTURE === "1"
+				? "**/*.{md,mdx}"
+				: ["**/*.{md,mdx}", "!code-examples.md"],
+		base: "./src/content/posts",
+	}),
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),
