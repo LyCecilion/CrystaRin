@@ -2,6 +2,8 @@
 dist/
 dist-noise/
 public/noise-scene/
+playwright-report/
+test-results/
 
 # generated vndb covers
 public/vndb-covers/
@@ -50,3 +52,4 @@ package/
 .codex*
 .claude
 .mimocode
+.workbuddy
