@@ -61,9 +61,7 @@ if (process.env.NODE_ENV === "development") {
 	setMaxListeners(20);
 }
 
-const isNoise = process.env.CRYSTARIN_BUILD === "noise";
-
-const adapter = !isNoise && process.env.CF_WORKERS
+const adapter = process.env.CF_WORKERS
 	? cloudflare({
 			prerenderEnvironment: "node",
 		})
@@ -71,12 +69,7 @@ const adapter = !isNoise && process.env.CF_WORKERS
 
 // https://astro.build/config
 export default defineConfig({
-	site: isNoise ? process.env.CRYSTARIN_NOISE_SITE : siteConfig.site_url,
-	...(isNoise ? {
-		srcDir: "./src-noise",
-		outDir: "./dist-noise",
-		cacheDir: "./.astro-noise",
-	} : {}),
+	site: siteConfig.site_url,
 
 	base: "/",
 	trailingSlash: "always",
@@ -126,7 +119,7 @@ export default defineConfig({
 	},
 
 	integrations: [
-		...(!isNoise ? [swup({
+		swup({
 			theme: false,
 			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
 			// the default value `transition-` cause transition delay
@@ -156,7 +149,7 @@ export default defineConfig({
 				// 跳过锚点链接的处理，让浏览器原生处理
 				return event.state?.url?.includes("#");
 			},
-		})] : []),
+		}),
 		icon({
 			include: {
 				"material-symbols": ["*"],
@@ -243,7 +236,7 @@ export default defineConfig({
 			},
 		}),
 		svelte(),
-		...(!isNoise ? [sitemap({
+		sitemap({
 			filter: (page) => {
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
@@ -289,7 +282,7 @@ export default defineConfig({
 				}
 				return true;
 			},
-		})] : []),
+		}),
 		mdx(),
 	],
 	markdown: {
@@ -363,9 +356,6 @@ export default defineConfig({
 	},
 	vite: {
 		plugins: [tailwindcss()],
-		define: {
-			"process.env.CRYSTARIN_BUILD": JSON.stringify(isNoise ? "noise" : "blog"),
-		},
 		server: {
 			watch: {
 				ignored: ["**/package/**", "**/Firefly-docs/**"],

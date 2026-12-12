@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNoteDrawBatches, fillNoteDrawBatches } from "./note-renderer";
-import type { NoteKind, NoteSprite } from "./note-types";
+import { createNoteDrawBatches, fillNoteDrawBatches } from "../src/engine/note-renderer";
+import type { NoteKind, NoteSprite } from "../src/engine/note-types";
 
 function sprite(id: number, kind: NoteKind, highlight = false): NoteSprite {
 	return { id, kind, highlight, x: 100, y: 100, tailX: 100, tailY: 0,

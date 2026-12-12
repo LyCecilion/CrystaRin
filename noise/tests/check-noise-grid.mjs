@@ -7,9 +7,9 @@ import { chromium } from "playwright-core";
 // Bundle the real pipeline and original assets, without an Astro build or server.
 const bundle = await build({
 	stdin: {
-		contents: `export { createPostFxPipeline } from "./src-noise/engine/postfx";
-			export { createPostFxState } from "./src-noise/engine/postfx-settings";
-			export { loadPostFxAssets } from "./src-noise/engine/postfx-assets";`,
+		contents: `export { createPostFxPipeline } from "./src/engine/postfx";
+			export { createPostFxState } from "./src/engine/postfx-settings";
+			export { loadPostFxAssets } from "./src/engine/postfx-assets";`,
 		resolveDir: fileURLToPath(new URL("../", import.meta.url)),
 	},
 	bundle: true, write: false, format: "iife", globalName: "gridRegression",

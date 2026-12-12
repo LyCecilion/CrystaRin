@@ -6,11 +6,11 @@ import { chromium } from "playwright-core";
 
 // Real browser layout/paint, bundled production adapter; no Astro server or fake DOM.
 const bundle = await build({
-	entryPoints: [fileURLToPath(new URL("../src-noise/engine/dom-contamination.ts", import.meta.url))],
+	entryPoints: [fileURLToPath(new URL("../src/engine/dom-contamination.ts", import.meta.url))],
 	bundle: true, write: false, format: "iife", globalName: "domRegression", outfile: "dom-regression.js",
 });
 const rasterBundle = await build({
-	entryPoints: [fileURLToPath(new URL("../src-noise/engine/dom-raster.ts", import.meta.url))],
+	entryPoints: [fileURLToPath(new URL("../src/engine/dom-raster.ts", import.meta.url))],
 	bundle: true, write: false, format: "iife", globalName: "rasterRegression",
 });
 const browser = await chromium.launch({

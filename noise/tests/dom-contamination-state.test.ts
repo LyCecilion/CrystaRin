@@ -9,8 +9,8 @@ import {
 	type ContaminationKind,
 	type ContaminationState,
 	type DomCoverage,
-} from "./dom-contamination-state";
-import type { AreaFrame, Stage } from "./types";
+} from "../src/engine/dom-contamination-state";
+import type { AreaFrame, Stage } from "../src/engine/types";
 
 const stage: Stage = { left: 0, top: 0, width: 400, height: 400 };
 const area: AreaFrame = { cx: 200, cy: 200, width: 240, height: 240, rotation: 0, phase: "active", opacity: 1, subtract: false };
