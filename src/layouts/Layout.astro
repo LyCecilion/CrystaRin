@@ -34,12 +34,12 @@ import {
 } from "@/constants/constants";
 import { defaultFavicons } from "@/constants/icon";
 import type { Favicon } from "@/types/config";
+import { isStandalone } from "@/utils/build-mode";
 import { isHomePage } from "@/utils/layout-utils";
 import { getAuthorAvatarUrl, getSiteLogo } from "@/utils/schema-image";
 import { buildSiteGraph, toAbsoluteUrl } from "@/utils/schema-utils";
 import { getOgLocale } from "@/utils/site-config-utils";
 import { getCanonicalUrl, url } from "@/utils/url-utils";
-import { isStandalone } from "@/utils/build-mode";
 
 import "@/styles/main.css";
 import "@/styles/immersive-reading.css";
@@ -133,7 +133,9 @@ const siteLogo = await getSiteLogo();
 
 // canonical：对 /archive/ 与 /search/ 剥离查询串，避免筛选视图自我 canonical 到 ?tag= 等
 const canonicalUrl = isStandalone
-	? (Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined)
+	? Astro.site
+		? new URL(Astro.url.pathname, Astro.site).href
+		: undefined
 	: getCanonicalUrl(Astro.url);
 
 // OG 图片：文章走生成图/封面，非文章页回退到站点 logo

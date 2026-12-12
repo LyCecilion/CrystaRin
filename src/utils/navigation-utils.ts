@@ -1,5 +1,5 @@
-import { url } from "@/utils/url-utils";
 import { isStandalone } from "@/utils/build-mode";
+import { url } from "@/utils/url-utils";
 import { isHomePage as isHomePath } from "./layout-utils";
 /**
  * 导航工具函数

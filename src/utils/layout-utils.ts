@@ -69,7 +69,10 @@ export const getDefaultBackground = (): string => {
 
 // 检查是否为首页
 export const isHomePage = (pathname: string): boolean => {
-	if (standaloneHome && (pathname === standaloneHome || pathname === `${standaloneHome}/`)) {
+	if (
+		standaloneHome &&
+		(pathname === standaloneHome || pathname === `${standaloneHome}/`)
+	) {
 		return true;
 	}
 	// 获取 base URL
