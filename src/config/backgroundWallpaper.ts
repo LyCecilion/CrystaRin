@@ -37,14 +37,10 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	 */
 	src: {
 		// 桌面背景图片（支持单张或多张随机）
-		desktop: [
-			"assets/images/DesktopWallpaper/Message.png",
-		],
+		desktop: ["assets/images/DesktopWallpaper/Message.png"],
 		// 移动背景图片（支持单张或多张随机）
 		// 与桌面壁纸同名，按主体裁成 7:10 后等比缩放至 1792×2560
-		mobile: [
-			"assets/images/MobileWallpaper/Message.png",
-		],
+		mobile: ["assets/images/MobileWallpaper/Message.png"],
 		// 背景视频播放地址
 		// 支持单个视频路径（字符串）或多个视频循环（数组，参考上面壁纸配置）
 		// 支持远程视频URL，本地视频请放在 public/assets/videos/ 目录下
@@ -107,7 +103,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 					name: "Bluesky",
 					icon: "fa7-brands:bluesky",
 					url: "https://bsky.app/profile/stellalyr.ink",
-					showName: false
+					showName: false,
 				},
 				{
 					name: "Mastodon",
@@ -119,7 +115,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 					name: "哔哩哔哩",
 					icon: "fa7-brands:bilibili",
 					url: "https://space.bilibili.com/182330206",
-					showName: false
+					showName: false,
 				},
 				{
 					name: "知乎",

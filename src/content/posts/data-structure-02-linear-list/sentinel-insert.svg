@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="234.983pt" height="83.693pt" viewBox="0 0 234.983 83.693">
+<title>无头结点时 first 直接指向 4；有头结点时，头指针先指向 sentinel，再沿 next 到 4。两行分别高亮了在 4 前插入时要改的链接。</title>
 <defs>
 <g>
 <g id="glyph-0-0">

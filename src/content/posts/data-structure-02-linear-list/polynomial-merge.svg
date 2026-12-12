@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="236.817pt" height="203.902pt" viewBox="0 0 236.817 203.902">
+<title>多项式链表合并示意：A 接入 B 的 5x，两项 x² 抵消，最后将 B 剩下的 x⁵ 接到 A 尾部，B 变为空表</title>
 <defs>
 <g>
 <g id="glyph-0-0">

@@ -18,7 +18,8 @@ export const galleryConfig: GalleryConfig = {
 		{
 			id: "ccisc-2026-finals",
 			name: "CCISC 2026 决赛见闻录",
-			description: "「赛场内外，旅途之间」：CCISC 2026 决赛与这个夏天的沿途见闻。",
+			description:
+				"「赛场内外，旅途之间」：CCISC 2026 决赛与这个夏天的沿途见闻。",
 			date: "2026-08-28",
 			location: "南京, 西安",
 			tags: ["CCISC", "CTF", "旅行", "日常"],
