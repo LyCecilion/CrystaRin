@@ -33,8 +33,16 @@ html[data-noise-surface="gate"], html[data-noise-surface="ended"] { overflow: hi
 #noise-browser-help { max-width: 35rem; font-size: .72rem; line-height: 1.55; opacity: .7; margin: 0 auto .8rem; text-align: center; }
 .noise-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 #noise-experience a { text-decoration: underline; text-underline-offset: .2em; }
-.noise-credits { width: min(100%, 65rem); text-align: center; font-size: .56rem; line-height: 1.55; color: #858585; }
-.noise-credits p { margin: .1rem 0; }
+.noise-credits { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .4rem 1rem; width: 100%; color: #999; font-size: .7rem; line-height: 1.65; text-align: center; }
+.noise-credits summary { cursor: pointer; color: #bbb; }
+.noise-credits summary:hover, .noise-credits summary:focus-visible { color: white; }
+.noise-credits details[open] { flex-basis: 100%; }
+.noise-credits details > div { margin: .65rem auto 0; max-width: 40rem; border-top: 1px solid #ffffff26; padding-top: .4rem; }
+.noise-credits p { margin: .25rem 0; }
+@media (max-width: 540px) {
+	.noise-gate { padding-inline: 1rem; }
+	.noise-check-list > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); overflow-wrap: anywhere; }
+}
 #noise-selection, #noise-signal-canvas, #noise-difficulty-canvas, #noise-difficulties { position: absolute; inset: 0; width: 100%; height: 100%; }
 #noise-signal-canvas, #noise-difficulty-canvas { pointer-events: none; }
 #noise-experience #noise-at { position: absolute; padding: 0; background: transparent; border: none; color: transparent; outline: none; box-shadow: none; }

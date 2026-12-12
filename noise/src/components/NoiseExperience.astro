@@ -27,11 +27,16 @@ const entry = Astro.url.pathname === "/performance/" ? "performance" : "intro";
       </div>
     </main>
     <footer class="noise-credits">
-      <p>包含快速闪烁、强烈明暗变化及动态效果；光敏感或不适者请勿继续。{entry === "performance" ? "准备完成后点击进入博客，画面淡入并静置数秒后开始播放声音。" : "准备完成后将播放声音，前奏在 2 秒处定格，点击 AT 继续。"}</p>
-      <p>Desultory Signals — technoplanet · Phigros / Pigeon Games · 非官方同人演出，与原作及权利人无隶属关系。</p>
-      <p>SIGNAL Replica © Lylighte · MIT · Phira-Pro 衍生程序 GPL-3.0-only · Saira 字体 OFL-1.1</p>
-      <p>音乐、谱面及游戏素材归各自权利人所有，代码开源许可不包含这些素材的授权。</p>
-      <p><a href="https://github.com/LyCecilion/CrystaRin" target="_blank" rel="noopener noreferrer">源码</a> · <a href="/NOISE-LICENSE" target="_blank">GPL</a> · <a href="/NOISE-NOTICE" target="_blank">来源</a> · <a href="/SIGNAL-LICENSE" target="_blank">SIGNAL MIT</a> · <a href="/SIGNAL-FONT-LICENSE" target="_blank">Saira OFL</a></p>
+      <span>含强光闪烁与声音，光敏感者请勿继续。</span>
+      <details>
+        <summary>署名与许可</summary>
+        <div>
+          <p>Desultory Signals — technoplanet · Phigros / Pigeon Games</p>
+          <p>非官方同人演出，与原作及权利人无隶属关系。音乐、谱面与游戏素材不在代码许可范围内。</p>
+          <p>SIGNAL Replica © Lylighte · MIT · Phira-Pro 衍生程序 GPL-3.0-only · Saira 字体 OFL-1.1</p>
+          <p><a href="https://github.com/LyCecilion/CrystaRin" target="_blank" rel="noopener noreferrer">源码</a> · <a href="/NOISE-LICENSE" target="_blank">GPL</a> · <a href="/NOISE-NOTICE" target="_blank">来源</a> · <a href="/SIGNAL-LICENSE" target="_blank">SIGNAL MIT</a> · <a href="/SIGNAL-FONT-LICENSE" target="_blank">Saira OFL</a></p>
+        </div>
+      </details>
     </footer>
   </div>
   <div id="noise-selection" hidden>

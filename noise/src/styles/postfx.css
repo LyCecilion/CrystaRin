@@ -20,11 +20,10 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   padding: 1rem;
-  border: 1px solid #b6a0ff65;
-  border-radius: 1rem;
-  background: #1c1825fa;
-  color: #f5eff4;
-  box-shadow: 0 10px 48px #0009;
+  border: 1px solid #ffffff50;
+  background: #090909f5;
+  color: #fff;
+  box-shadow: 0 8px 32px #0008;
   font: .78rem/1.5 system-ui, sans-serif;
   pointer-events: auto;
   text-align: left;
@@ -34,22 +33,24 @@
 .noise-postfx-panel *, .noise-postfx-panel *::before, .noise-postfx-panel *::after { box-sizing: border-box; }
 .noise-postfx-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .noise-postfx-heading h2 { margin: 0; font-size: 1rem; font-weight: 650; }
-.noise-postfx-note { margin: .6rem 0; color: #c5b9d0; font-size: .7rem; overflow-wrap: anywhere; }
+.noise-postfx-switches { display: flex; gap: 1.25rem; }
 .noise-postfx-check { display: flex; align-items: flex-start; gap: .5rem; margin: .65rem 0; cursor: pointer; }
 .noise-postfx-check input { flex: none; margin-top: .25rem; accent-color: #ff7d85; }
-.noise-postfx-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; }
-.noise-postfx-panel .noise-postfx-actions button, .noise-postfx-panel .noise-postfx-heading button { padding: .4rem .6rem; font-size: .72rem; }
+.noise-postfx-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: .4rem; margin: 0 0 .85rem; }
+#noise-experience .noise-postfx-panel :is(.noise-postfx-actions, .noise-postfx-heading) button { padding: .4rem .3rem; font-size: .72rem; }
+#noise-experience .noise-postfx-heading button { border: none; background: transparent; color: #bbb; }
+#noise-experience .noise-postfx-heading button:hover { color: white; }
 .noise-postfx-panel details { margin: .6rem 0 0; padding: .55rem 0 0; border-top: 1px solid #ffffff24; }
-.noise-postfx-panel summary { cursor: pointer; font-weight: 600; color: #e6d8ff; overflow-wrap: anywhere; }
+.noise-postfx-panel summary { cursor: pointer; font-weight: 600; color: #eee; overflow-wrap: anywhere; }
 .noise-postfx-panel .noise-postfx-advanced { margin: .6rem 0; border-top-style: dashed; }
 .noise-postfx-advanced > summary { font-size: .72rem; font-weight: 400; }
-.noise-postfx-panel fieldset { min-width: 0; margin: .6rem 0; padding: .4rem .5rem .6rem; border: 1px solid #ffffff20; border-radius: .4rem; }
-.noise-postfx-panel legend { max-width: 100%; padding: 0 .3rem; color: #c5b9d0; overflow-wrap: anywhere; }
+.noise-postfx-panel fieldset { min-width: 0; margin: .6rem 0; padding: .4rem .5rem .6rem; border: 1px solid #ffffff20; }
+.noise-postfx-panel legend { max-width: 100%; padding: 0 .3rem; color: #bbb; overflow-wrap: anywhere; }
 .noise-postfx-field { display: grid; grid-template-columns: minmax(0, 1fr) 6.7rem; align-items: center; gap: .25rem .5rem; margin: .6rem 0; }
 .noise-postfx-field label { min-width: 0; overflow-wrap: anywhere; }
 .noise-postfx-field output { text-align: right; font-variant-numeric: tabular-nums; color: #ffd991; font-size: .7rem; }
 .noise-postfx-field input[type="range"] { min-width: 0; width: 100%; accent-color: #ff7d85; cursor: pointer; }
-.noise-postfx-field input[type="number"] { width: 100%; min-width: 0; padding: .3rem; border: 1px solid #ffffff35; border-radius: .3rem; background: #110e18; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.noise-postfx-field input[type="number"] { width: 100%; min-width: 0; padding: .3rem; border: 1px solid #ffffff35; border-radius: 0; background: #111; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
 .noise-postfx-panel :is(button, input, summary):focus-visible, .noise-postfx-launch:focus-visible { outline: 2px solid #ffd991; outline-offset: 3px; }
 @media (max-height: 480px) {
   .noise-postfx-panel { top: .5rem; max-height: calc(100dvh - 1rem); }

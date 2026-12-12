@@ -97,43 +97,37 @@ export function mountPostFxControls(root: HTMLElement, state: PostFxState): { di
 	header.className = "noise-postfx-heading";
 	const title = document.createElement("h2");
 	title.id = `${id}-title`;
-	title.textContent = "后处理 · 本地调参";
+	title.textContent = "后处理";
 	header.append(title);
 	const closeButton = button("关闭", () => close(true), header);
 	closeButton.setAttribute("aria-label", "关闭后处理面板");
 	panel.append(header);
-	const note = document.createElement("p");
-	note.className = "noise-postfx-note";
-	note.textContent = "已接入 ef32e4b 歌曲时间轴，Shader 仍为近似实现。自动模式随音乐暂停和跳转，以 bgAlpha 压暗博客底图（不压暗音符或面板）；无音乐入口使用手动基准值。打开面板不会自动启用效果。素材仅限本地预览。";
-	panel.append(note);
-	checkbox("启用后处理（默认关闭）", () => state.enabled, value => { state.enabled = value; }, panel);
-	checkbox("跟随音乐时间轴（默认开启）", () => state.followTimeline, value => { state.followTimeline = value; }, panel);
-	checkbox("Grid · 手动叠层（调整后退出自动）", () => state.grid, value => { state.grid = value; state.followTimeline = false; }, panel);
+	const switches = document.createElement("div");
+	switches.className = "noise-postfx-switches";
+	checkbox("跟随音乐", () => state.followTimeline, value => { state.followTimeline = value; }, switches);
+	checkbox("网格", () => state.grid, value => { state.grid = value; state.followTimeline = false; }, switches);
+	panel.append(switches);
 	const actions = document.createElement("div");
 	actions.className = "noise-postfx-actions";
 	const ab = button("", () => { state.enabled = !state.enabled; changed(); }, actions);
 	refreshers.push(() => {
-		ab.textContent = state.enabled ? "A/B：效果中 → 看原图" : "A/B：原图中 → 看效果";
+		ab.textContent = state.enabled ? "查看原图" : "开启效果";
 		ab.setAttribute("aria-pressed", String(state.enabled));
 	});
-	button("重置参考值", () => { resetPostFxState(state); changed(); }, actions);
-	button("手动预览：Glitch 脉冲", () => {
+	button("重置参数", () => { resetPostFxState(state); changed(); }, actions);
+	button("Glitch 脉冲", () => {
 		state.enabled = true;
 		state.settings.Glitch.enabled = 1;
 		state.glitchTrigger = performance.now() / 1000;
 		changed();
 	}, actions);
-	button("手动预览：Slash 脉冲", () => {
+	button("Slash 脉冲", () => {
 		state.enabled = true;
 		state.settings.DimensionSlash.enabled = 1;
 		state.slashTrigger = performance.now() / 1000;
 		changed();
 	}, actions);
 	panel.append(actions);
-	const triggerNote = document.createElement("p");
-	triggerNote.className = "noise-postfx-note";
-	triggerNote.textContent = "下方参数为手动基准值，调整数值将退出自动模式；逐通道开关和手动脉冲仍可与时间轴叠加。重置恢复时间轴模式，保留总开关。冻结阶段仅近似冻结噪声运动，复位值尚待确认。";
-	panel.append(triggerNote);
 
 	function field(pass: PostFxPass, path: Path, container: HTMLElement): void {
 		// Resolve each path afresh because reset replaces the whole settings object.
@@ -210,16 +204,11 @@ export function mountPostFxControls(root: HTMLElement, state: PostFxState): { di
 		const advanced = document.createElement("details");
 		advanced.className = "noise-postfx-advanced";
 		const advancedSummary = document.createElement("summary");
-		advancedSummary.textContent = "高级 · 向量 / 颜色 / 其他参数";
+		advancedSummary.textContent = "高级参数";
 		advanced.append(advancedSummary);
 		for (const [key, value] of Object.entries(state.settings[pass])) {
-			if (key === "enabled") continue;
-			if (typeof value === "string") {
-				const asset = document.createElement("p");
-				asset.className = "noise-postfx-note";
-				asset.textContent = `${key}: ${value}（本地素材）`;
-				advanced.append(asset);
-			} else fields(pass, value, [key], mainFields[pass].includes(key) ? details : advanced);
+			if (key === "enabled" || typeof value === "string") continue;
+			fields(pass, value, [key], mainFields[pass].includes(key) ? details : advanced);
 		}
 		details.append(advanced);
 		panel.append(details);

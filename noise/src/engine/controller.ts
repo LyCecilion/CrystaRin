@@ -358,7 +358,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 		preparing = true;
 		failed = false;
 		retry.hidden = true;
-		check("noise-check-assets", "PREPARING / audio · prelude · chart · fonts · notes · textures · homepage");
+		check("noise-check-assets", "PREPARING");
 		status.textContent = "PREPARING";
 		try {
 			if (!resourcesReady) {
@@ -386,23 +386,25 @@ export function mountNoiseExperience(root: HTMLElement): void {
 				}
 				resourcesReady = true;
 			}
-			check("noise-check-assets", "READY / audio · prelude · chart · fonts · notes · textures · homepage", true);
+			check("noise-check-assets", "READY", true);
 			if (root.dataset.phase === "browse") return;
 			if (allowed && !document.hidden && !native.active) {
-				check("noise-check-gpu", "PREPARING / real DOM · full pipeline");
+				check("noise-check-gpu", "PREPARING");
 				if (!await native.enter(true)) throw new Error(get("noise-native-status").textContent || "首帧准备失败");
 			}
 			if (disposed || terminal) return;
 			warm = native.active;
 			native.setRunning(false);
-			check("noise-check-gpu", warm ? "READY / first frame" : "PENDING / first frame", warm);
+			check("noise-check-gpu", warm ? "READY" : "PENDING", warm);
 			if (resumePhase) { resume.hidden = false; resume.disabled = !allowed || !warm; status.textContent = "PAUSED"; }
-			else refreshGateStatus();
 		} catch (error) {
 			if (!disposed) showFailure(error);
 		} finally {
 			preparing = false;
-			if (!disposed) void revealSelection();
+			if (!disposed && !failed) {
+				refreshGateStatus();
+				void revealSelection();
+			}
 		}
 	}
 	function resize(): void {
@@ -420,8 +422,8 @@ export function mountNoiseExperience(root: HTMLElement): void {
 			&& typeof probe.getElementImageDefaultSize === "function"
 			&& typeof WebGL2RenderingContext !== "undefined" && "texElementSubImage2D" in WebGL2RenderingContext.prototype;
 		check("noise-check-viewport", `${innerWidth} × ${innerHeight} / ${dimensions ? "PASS" : "FAIL · min 1024 × 576 · 16:15–20:9"}`, dimensions);
-		check("noise-check-input", pointer ? "PASS / pointer" : "FAIL / pointer required", pointer);
-		check("noise-check-api", apiReady ? "PASS / Drawable Canvas + WebGL 2 element upload" : "FAIL / experimental API unavailable", apiReady);
+		check("noise-check-input", pointer ? "PASS" : "FAIL / pointer required", pointer);
+		check("noise-check-api", apiReady ? "PASS" : "FAIL / experimental API unavailable", apiReady);
 		get("noise-browser-help").hidden = apiReady;
 		stageOk = allowed && apiReady;
 		if (stageOk) {
