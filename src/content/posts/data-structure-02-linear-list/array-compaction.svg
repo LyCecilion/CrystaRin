@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="207.606pt" height="244.077pt" viewBox="0 0 207.606 244.077">
+<title>从同一个数组中删除两个 4：read 依次读四个槽位，write 只在保留一项后右移，最后只保留前两个槽位</title>
 <defs>
 <g>
 <g id="glyph-0-0">

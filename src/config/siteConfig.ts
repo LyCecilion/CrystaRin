@@ -51,8 +51,7 @@ export const siteConfig: SiteConfig = {
 	site_url: "https://crystal.stellalyr.ink",
 
 	// 站点描述
-	description:
-		"一只银河水母的部落格",
+	description: "一只银河水母的部落格",
 
 	// 站点关键词
 	keywords: [

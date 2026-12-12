@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="216.922pt" height="97.866pt" viewBox="0 0 216.922 97.866">
+<title>二叉递归调用树：整棵树有七次调用，最长路径上有三层同时存活</title>
 <defs>
 <g>
 <g id="glyph-0-0">

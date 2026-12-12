@@ -8,8 +8,7 @@ export const sponsorConfig: SponsorConfig = {
 	description: "",
 
 	// 打赏用途说明
-	usage:
-		"",
+	usage: "",
 
 	// 是否显示打赏者列表
 	showSponsorsList: true,
