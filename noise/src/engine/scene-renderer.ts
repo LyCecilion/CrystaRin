@@ -7,6 +7,8 @@ import { createNoteRenderer, type NoteRenderer } from "./note-renderer";
 import type { NoteAssets } from "./note-assets";
 import { createPostFxTimelineFrame, samplePostFxTimeline } from "./postfx-timeline";
 import { unprojectPresentation } from "./performance-viewport";
+import type { ContaminationLayer } from "./dom-contamination";
+import { createPatchRenderer, type PatchRenderer } from "./dom-patches";
 
 export type SceneAsset = { id: string; image: HTMLImageElement } | { id: string; element: HTMLElement };
 
@@ -17,6 +19,7 @@ export interface SceneOptions {
 	time: number;
 	noise?: PhiraFrame;
 	postfx?: PostFxState;
+	overlay?: ContaminationLayer;
 }
 
 export interface SceneCompositor {
@@ -117,6 +120,7 @@ export function createSceneCompositor(
 	let material: PhiraMaterial | null = null;
 	let postfx: PostFxPipeline | null = null;
 	let notes: NoteRenderer | null = null;
+	let patches: PatchRenderer | undefined;
 	const demo = createPhiraDemo();
 	const timelineFrame = createPostFxTimelineFrame();
 
@@ -126,6 +130,7 @@ export function createSceneCompositor(
 		material?.dispose();
 		postfx?.dispose();
 		notes?.dispose();
+		patches?.dispose();
 		for (const texture of textures) gl.deleteTexture(texture);
 		for (const program of programs) gl.deleteProgram(program);
 		for (const shader of shaders) gl.deleteShader(shader);
@@ -248,7 +253,10 @@ export function createSceneCompositor(
 		checkError("initialization");
 		material = createPhiraMaterial(gl, phiraAssets);
 		postfx = createPostFxPipeline(gl, postfxAssets);
-		if (noteAssets) notes = createNoteRenderer(gl, noteAssets);
+		if (noteAssets) {
+			notes = createNoteRenderer(gl, noteAssets);
+			patches = createPatchRenderer(gl);
+		}
 
 		return {
 			get frames() { return frames; },
@@ -312,6 +320,8 @@ export function createSceneCompositor(
 			render(layers, options) {
 				assertLive();
 				if (!targetWidth || !targetHeight) throw new Error("Resize the scene before rendering.");
+				const gpu = options.noise?.profile?.gpu;
+				gpu?.stage("scene");
 				// The blog replaces the game backdrop. Fade it before lines, notes and noise,
 				// never the already-composited frame or the screen-space controls.
 				const timeline = options.postfx?.enabled && options.postfx.followTimeline && options.noise ? timelineFrame : undefined;
@@ -341,19 +351,29 @@ export function createSceneCompositor(
 					gl.uniform4f(compositionRect, layer.x, layer.y, layer.width, layer.height);
 					gl.drawArrays(gl.TRIANGLES, 0, 6);
 				}
+				if (patches && options.overlay) {
+					const profile = options.overlay.patches.length ? options.noise?.profile : undefined;
+					profile?.beginOverlay();
+					patches.render(options.overlay, framebuffer, width, height, sceneOpacity);
+					profile?.endOverlay(patches.uploads, patches.pixels);
+				}
 				if (options.effect) {
+					gpu?.stage();
 					material!.render(framebuffer!, width, height, dpr,
 						options.noise ?? demo(width, height,
 							unprojectPresentation(options.pointerX, width, presentationScale),
 							unprojectPresentation(options.pointerY, height, presentationScale), options.time), notes ?? undefined);
 				} else if (options.noise?.notes) {
+					gpu?.stage("material");
 					if (!notes) throw new Error("Note performance assets are not loaded.");
 					gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
 					notes.render(options.noise.stage, options.noise.notes, width, height, dpr);
 				}
+				if (options.postfx?.enabled) gpu?.stage("postfx");
 				const output = options.postfx?.enabled
 					? postfx!.render(sceneTexture, targetWidth, targetHeight, options.noise?.time ?? options.time, options.postfx, timeline)
 					: sceneTexture;
+				gpu?.stage("output");
 				gl.bindVertexArray(vao);
 				gl.activeTexture(gl.TEXTURE0);
 				gl.bindFramebuffer(gl.FRAMEBUFFER, null);

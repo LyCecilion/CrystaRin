@@ -30,6 +30,7 @@
     "test:noise-grid": "pnpm --dir noise run test:grid",
     "test:noise-dom": "pnpm --dir noise run test:dom",
     "test:noise-stage": "pnpm --dir noise run test:stage",
+    "test:noise-mask": "pnpm --dir noise run test:mask",
     "test:noise-performance": "pnpm --dir noise run test:performance",
     "capture:noise": "pnpm --dir noise run capture"
   },

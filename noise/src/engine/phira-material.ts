@@ -7,12 +7,13 @@ import pointUrl from "../assets/PointNoise.png?url";
 import fieldUrl from "../assets/FD_Noise_00000.png?url";
 import touchUrl from "../assets/TouchHover.png?url";
 import fragmentSource from "./phira/block_shader_full.frag?raw";
-import { createPhiraMasks } from "./phira-masks";
+import { createGpuMasks } from "./phira-gpu-masks";
 import { createPhiraTouchMask } from "./phira-touch";
 import type { PhiraImage, PhiraTouch } from "./phira-types";
 import type { ChartFrame, Stage } from "./types";
 import type { NotePerformanceFrame } from "./note-types";
 import type { NoteRenderer } from "./note-renderer";
+import type { Profiler } from "./profiler";
 
 export interface PhiraAssets {
 	block: PhiraImage;
@@ -29,6 +30,7 @@ export interface PhiraFrame {
 	touchTime?: number;
 	/** Optional whole-song note/Auto Play presentation, independently toggleable. */
 	notes?: NotePerformanceFrame;
+	profile?: Profiler;
 }
 
 let assetsPromise: Promise<PhiraAssets> | undefined;
@@ -107,7 +109,7 @@ export interface PhiraMaterial {
 
 /** Disabled → lines/notes/hits → /6 SceneColor → premultiplied Active/hover. */
 export function createPhiraMaterial(gl: WebGL2RenderingContext, assets: PhiraAssets): PhiraMaterial {
-	const masks = createPhiraMasks(assets.block);
+	const masks = createGpuMasks(gl, assets.block);
 	const touch = createPhiraTouchMask(assets.touch);
 	const programs: WebGLProgram[] = [];
 	const textures: WebGLTexture[] = [];
@@ -122,6 +124,7 @@ export function createPhiraMaterial(gl: WebGL2RenderingContext, assets: PhiraAss
 	const positions = new Float32Array(20);
 
 	function dispose(): void {
+		masks.dispose();
 		for (const p of programs) gl.deleteProgram(p);
 		for (const t of textures) gl.deleteTexture(t);
 		for (const s of shaders) gl.deleteShader(s);
@@ -166,12 +169,11 @@ export function createPhiraMaterial(gl: WebGL2RenderingContext, assets: PhiraAss
 		const displace = imageTexture(assets.block, gl.MIRRORED_REPEAT);
 		const spark = imageTexture(assets.point, gl.REPEAT);
 		const noise = imageTexture(assets.field, gl.MIRRORED_REPEAT);
-		const effect = texture(gl.LINEAR);
 		const aux = texture(gl.LINEAR);
 		const snapshot = texture(gl.LINEAR);
 		const empty = texture(gl.NEAREST);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-		const units = [displace, spark, effect, snapshot, aux, noise, empty, empty];
+		const units = [displace, spark, empty, snapshot, aux, noise, empty, empty];
 		const samplers = ["uDisplaceTex", "uSparkTex", "uMasks", "uScene", "uAuxMasks", "uNoiseTex", "uActiveColors", "uDisabledColors"];
 		const vertex = shader(gl.VERTEX_SHADER, vertexSource);
 		const fragment = fragmentSource.replace("#version 100", "#version 300 es")
@@ -243,16 +245,21 @@ void main(){color=vec4(vec3(1.0,0.88,0.53)*opacity,opacity);}`));
 			render(framebuffer, width, height, dpr, frame, noteRenderer) {
 				const w = gl.drawingBufferWidth;
 				const h = gl.drawingBufferHeight;
+				const start = frame.profile ? performance.now() : 0;
+				frame.profile?.gpu?.stage("mask");
 				const m = masks.render(width, height, dpr, frame.stage, frame.chart.areas, frame.time);
 				const visible = touch.render(m.aux, m.width, m.height, w / h, frame.touches, frame.touchTime ?? frame.time);
+				frame.profile?.mark("mask", start);
+				frame.profile?.gpu?.stage("material");
 				gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 				gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-				for (let i = 0; i < 2; i++) {
-					gl.activeTexture(gl.TEXTURE0 + 2 + i * 2);
-					gl.bindTexture(gl.TEXTURE_2D, i ? aux : effect);
-					const bytes = i ? m.aux : m.rgba;
-					if (m.width !== maskWidth || m.height !== maskHeight) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
-					else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, m.width, m.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+				units[2] = m.effect;
+				gl.activeTexture(gl.TEXTURE4);
+				gl.bindTexture(gl.TEXTURE_2D, aux);
+				if (m.width !== maskWidth || m.height !== maskHeight) {
+					gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.aux);
+				} else {
+					gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, m.width, m.height, gl.RGBA, gl.UNSIGNED_BYTE, m.aux);
 				}
 				maskWidth = m.width;
 				maskHeight = m.height;

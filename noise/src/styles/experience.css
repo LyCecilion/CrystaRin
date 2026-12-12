@@ -60,3 +60,28 @@ html[data-noise-surface="gate"], html[data-noise-surface="ended"] { overflow: hi
 	.noise-check-list > div { grid-template-columns: 1fr; gap: .2rem; }
 	.noise-gate { padding-inline: 1.25rem; }
 }
+#noise-profiler {
+	position: absolute; top: 1rem; left: 1rem; z-index: 4;
+	pointer-events: auto; color-scheme: dark; background: #100f19f5;
+	border: 1px solid #ffffff40; font: .8rem/1.5 system-ui, sans-serif;
+	max-width: calc(100% - 2rem); max-height: calc(100dvh - 10rem);
+	overflow: auto; overscroll-behavior: contain;
+}
+#noise-experience:not(:is([data-phase="performance"], [data-phase="paused"], [data-phase="ended"])) #noise-profiler { display: none; }
+#noise-experience[data-phase="ended"][data-report] > #noise-profiler { display: block !important; }
+#noise-experience[data-phase="ended"] #noise-profiler fieldset { display: none; }
+#noise-profiler summary { cursor: pointer; padding: .65rem 1.1rem; }
+#noise-profiler > div { width: 23rem; max-width: 100%; padding: 0 1rem .8rem; }
+#noise-profiler pre { font: .75rem/1.4 ui-monospace, monospace; color: #f5efff; white-space: pre-wrap; }
+#noise-profiler pre::first-line { color: #a4f6e0; font-weight: bold; }
+#noise-profiler :is(p, legend, small) { display: block; margin-top: .45rem; font-size: .7rem; color: #c9bbd4; overflow-wrap: anywhere; }
+#noise-profiler fieldset { margin: .65rem 0; border: 0; padding: 0; }
+#noise-profiler label { display: inline-flex; align-items: center; gap: .35rem; margin-right: 1rem; cursor: pointer; }
+#noise-profiler input { accent-color: #a4f6e0; }
+#noise-experience #noise-profiler button { padding: .35rem .75rem; margin-right: .4rem; }
+[data-noise-native-viewport] .typewriter[data-animation-paused]::after { content: none !important; }
+[data-noise-pause-css] *,
+[data-noise-pause-css] *::before,
+[data-noise-pause-css] *::after { animation-play-state: paused !important; }
+#noise-profiler [data-backdrop] { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; }
+#noise-profiler [data-backdrop] label { margin: 0; }

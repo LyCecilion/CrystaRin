@@ -31,6 +31,21 @@ pnpm preview:noise --port 4326  # 预览正式版，不显示开发控制
 
 开发与预览支持 `--host`、`--port` 等 Astro 参数。与普通博客同时运行时请使用不同端口；按 Ctrl+C 停止前台进程。`noise/scripts/noise.mjs` 从根目录调用 Astro，指定 `--config noise/astro.config.mjs`，开发和预览使用 `--ignore-lock` 避免连接到普通博客实例。
 
+### 性能分析（仅开发版）
+
+运行 `pnpm dev:noise --port 4325`，访问 `http://localhost:4325/performance/`。主曲开始后，展开左上角的 **性能分析** 采样，收起停止。建议先保留全部效果，再拖回同一段，分别关闭 DOM 污染、噪域材质、底部的音符或右上角的后处理做对照。收起面板不会还原开关。暂停或曲终仍可导出本页的 JSON；报告包含显卡名称和分辨率，不自动上传。
+
+- 面板每半秒更新，显示最近至多 240 个主曲绘制间隔，不代表显示器实际呈现帧率。1% Low 按最慢 1% 帧的平均间隔换算，不足 100 帧时留空。
+- CPU 是各段 JavaScript 耗时，底图提交不含浏览器异步绘制。GPU 用 `EXT_disjoint_timer_query_webgl2` 异步抽样，舞台包括噪域、判定线和音符。无扩展或无有效样本时不推算 GPU 耗时。CPU 与 GPU 可并行，不能直接相加。
+- `cpuMs.mask` 包含遮罩源栅格化、触摸与 WebGL 指令提交；`gpuMs.mask` 单独记录形变和辉光等遮罩命令，不含舞台材质。对比同一歌曲区间，纯色遮罩会跳过形变和辉光。
+- 报告按歌曲每 5 秒分段，保留最近 256 段。暂停、切到后台、跳转、调整窗口或切换效果会切分记录，排除中断间隔。`cpuMs` 是每帧均值，`gpuMs` 是各阶段有效样本均值，`gpuSamples` 记录样本数。比较高分屏时请同时关注实际画布尺寸和 CSS 视口。
+
+**底图诊断**：有音乐的演出默认静止水波、显示完整副标题并隐藏光标，其他 CSS 动画不变。退出后恢复正常，浏览和无音乐预览不受影响。对照时先保留默认值，再关闭 DOM 污染，或单独取消水波、打字机的暂停。冻结只跳过博客底图提交，污染、音符和后处理继续运行；解冻时强制刷新一次。
+
+报告 v4 的 `segments[].backdrop` 保存开关。`paints` 按采样帧统计 `changedElements`：`viewport` 包含博客视口、`empty` 空列表、`missing` 不提供列表、`other` 仅其他节点。`forced` 是主动要求刷新（滚动、尺寸变化、切场或解冻）的帧数，可能与浏览器通知重叠；`uploads` 只计博客底图。`allPaints` 还包含采样期间没有对应帧间隔的绘制事件，例如切换开关后的首帧。
+
+演出中可滚动真实首页。滚动会刷新底图，污染位置跟随文章移动。文字和图片首次接触时缓存静态栅格，GPU 绘制动态效果，不再逐帧提交 HTML 污染层。`paints.inkUploads` 和 `paints.inkPixels` 记录上传的字形图集、图片次数与像素数，不含 GPU 内部绘制；`cpuMs.overlay` 和 `gpuMs.overlay` 记录污染绘制成本。与 v3 对照时请比较同一歌曲区间的帧率和耗时，而非两种不同含义的上传次数。
+
 ### 调试与截图对照
 
 `pnpm dev:noise` 可浏览真实首页、调整播放进度或通过“后处理预览”逐通道比较效果。另有两个无音乐入口，均不启用文字和图片的局部污染：
@@ -66,6 +81,7 @@ node noise/scripts/prepare-noise-chart.mjs <官方 JSON> <区域与判定线输�
 | `pnpm test:noise` | 动画锚点、指针路径与三秒携带、DOM 接触与恢复、遮罩、触摸、时间轴及音符边界。 |
 | `pnpm test:noise-grid` | 用 Chromium/WebGL 和 FrameBase 贴图检查 4:3、16:10、16:9 及宽屏下网格横纵格距与扩张周期衔接。 |
 | `pnpm test:noise-stage` | 用原始材质检查多种宽高比与小数 DPR 下的四边覆盖、非居中舞台留边、纵坐标换算、局部空白及跨尺寸复用。 |
+| `pnpm test:noise-mask` | 在 Chromium 中读回 GPU 遮罩，与 CPU 参考结果逐像素比较。 |
 | `pnpm test:noise-dom` | 在 Chromium 中检查文字像素、隐藏菜单、未接触区域、图片裁切、路径传播、暂停冻结和退出后的节点与像素还原。 |
 
 **正式演出端到端检查**需要支持 HTML-in-Canvas 的 Chrome，按整曲真实时长运行。先执行 `pnpm build:noise`，再启动 `pnpm preview:noise --port 4326`，在另一终端执行：

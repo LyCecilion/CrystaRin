@@ -4,9 +4,9 @@ import {
 	createContaminationState, resetContamination, sampleDomCoverage, updateContamination,
 	type ContaminationKind, type ContaminationState, type DomCoverage, type DomRect,
 } from "./dom-contamination-state";
-import { healingProgress, impulseAt, noiseUnit } from "./dom-visuals";
-import { createDomRaster, type DomRaster } from "./dom-raster";
-import "../styles/contamination.css";
+import { healingProgress, impulseAt } from "./dom-visuals";
+import type { DomPatch } from "./dom-patches";
+import { type DomGeometry, watchDomGeometry } from "./dom-geometry";
 
 interface Target {
 	element: HTMLElement;
@@ -18,10 +18,8 @@ interface Target {
 	coverage: DomCoverage;
 	patch: DomCoverage;
 	transferred: number;
-	paint: HTMLElement | null;
-	raster: DomRaster | null;
-	backdrop: string;
-	radius: string;
+	paint: DomPatch | null;
+	inkDirty: boolean;
 	/** Last covered level, retained while the reconstruction wipe advances. */
 	hold: number;
 	/** Song seconds since the last touch, used to drive the reconstruction. */
@@ -29,7 +27,6 @@ interface Target {
 	heal: number;
 	burst: number;
 	contact: boolean;
-	css: string;
 }
 
 interface DomPointer { x: number; y: number; present: boolean; strength: number; allowed?: boolean }
@@ -37,7 +34,6 @@ interface DomPointer { x: number; y: number; present: boolean; strength: number;
 const cards = ".post-card-wrapper, #left-sidebar .card-base, #right-sidebar .card-base, #category-bar, #top-row, footer";
 const texts = ".post-card-title, .post-card-content .description, .post-meta, .post-card-bottom-tags a, #category-bar a, #top-row a, #left-sidebar .text-center, #right-sidebar .text-center, footer p";
 const images = ".post-card-wrapper img, img.profile-avatar-image, .profile-avatar-image img";
-const palette = ["#44d8e6", "#f35b98", "#ffd54a", "#ff2b4d", "#b388ff"];
 const emptyBounds = (): DomCoverage => ({ fraction: 0, left: 0, top: 0, width: 0, height: 0 });
 const rect = (): DomRect => ({ left: 0, top: 0, width: 0, height: 0 });
 const fadeStart = 69;
@@ -79,7 +75,7 @@ function colorTuple(value: string): [number, number, number, number] | null {
  * paint this behind the rasterized glyphs so the intact sentence cannot show
  * through; semi-transparent cards are resolved instead of copied verbatim.
  */
-function backdropColor(element: HTMLElement): string {
+function backdropColor(element: HTMLElement): number[] {
 	const layers: [number, number, number, number][] = [];
 	for (let node: HTMLElement | null = element; node; node = node.parentElement) {
 		const color = colorTuple(getComputedStyle(node).backgroundColor);
@@ -97,7 +93,7 @@ function backdropColor(element: HTMLElement): string {
 		blue = outA > 0 ? (topB * topA + blue * alpha * (1 - topA)) / outA : blue;
 		alpha = outA;
 	}
-	return `rgb(${Math.round(red)} ${Math.round(green)} ${Math.round(blue)})`;
+	return [Math.round(red) / 255, Math.round(green) / 255, Math.round(blue) / 255];
 }
 
 function remember(target: Target, left: number, top: number, width: number, height: number): void {
@@ -122,32 +118,6 @@ function remember(target: Target, left: number, top: number, width: number, heig
 	}
 }
 
-/** 64 × 64 monochrome grain, reused by every contaminated element. */
-function grainTexture(): string {
-	const canvas = document.createElement("canvas");
-	canvas.width = canvas.height = 64;
-	const context = canvas.getContext("2d");
-	if (!context) return "";
-	const image = context.createImageData(64, 64);
-	let seed = 0x9e3779b9;
-	for (let index = 0; index < image.data.length; index += 4) {
-		seed ^= seed << 13;
-		seed ^= seed >>> 17;
-		seed ^= seed << 5;
-		const value = (seed >>> 0) % 256;
-		image.data[index] = value;
-		image.data[index + 1] = value;
-		image.data[index + 2] = value;
-		image.data[index + 3] = value > 150 ? 96 : 0;
-	}
-	context.putImageData(image, 0, 0);
-	return `url(${canvas.toDataURL("image/png")})`;
-}
-
-function cardPalette(seed: number): [string, string] {
-	const index = Math.abs(seed) % palette.length;
-	return [palette[index], palette[(index + 2) % palette.length]];
-}
 
 function heatAt(pointer: DomPointer | undefined, box: DomRect): number {
 	if (!pointer?.present || pointer.allowed === false || !(pointer.strength > 0) || !(box.width > 0 && box.height > 0)) return 0;
@@ -158,15 +128,7 @@ function heatAt(pointer: DomPointer | undefined, box: DomRect): number {
 	return Math.max(0, 1 - distance / reach) * Math.min(1, pointer.strength);
 }
 
-function styleFor(
-	target: Target,
-	amount: number,
-	heat: number,
-	hotX: number,
-	hotY: number,
-	tick: number,
-	songTime: number,
-): string {
+function updatePatch(target: Target, paint: DomPatch): boolean {
 	const full = target.rect;
 	const visible = target.visible;
 	const left = Math.max(target.patch.left * full.width, visible.left - full.left);
@@ -175,37 +137,22 @@ function styleFor(
 	const bottom = Math.min((target.patch.top + target.patch.height) * full.height, visible.top + visible.height - full.top);
 	// The wipe moves the whole patch's top edge down, revealing the intact source.
 	const wipe = Math.min(bottom, Math.max(top, target.heal * full.height));
-	const parts = [
-		`left:${full.left.toFixed(2)}px`,
-		`top:${full.top.toFixed(2)}px`,
-		`width:${full.width.toFixed(2)}px`,
-		`height:${full.height.toFixed(2)}px`,
-		`border-radius:${target.radius}`,
-		`clip-path:inset(${wipe.toFixed(2)}px ${Math.max(0, full.width - right).toFixed(2)}px ${Math.max(0, full.height - bottom).toFixed(2)}px ${left.toFixed(2)}px)`,
-		`--noise-dom-level:${amount.toFixed(4)}`,
-		`--noise-dom-heal:${target.heal.toFixed(3)}`,
-		`--noise-dom-healing:${target.heal > 0.001 && target.heal < 0.999 ? 1 : 0}`,
-		`--noise-dom-hot:${(heat * amount).toFixed(3)}`,
-		`--noise-dom-hx:${hotX.toFixed(1)}px`,
-		`--noise-dom-hy:${hotY.toFixed(1)}px`,
-		`--noise-dom-heal-y:${(target.heal * full.height).toFixed(1)}px`,
-		`--noise-dom-bg:${target.backdrop}`,
-	];
-	if (target.kind === "card") {
-		const colors = cardPalette(target.seed + tick);
-		const tilt = (noiseUnit(target.seed, tick, 3) * 2 - 1) * 0.9 * amount;
-		parts.push(
-			`--noise-dom-a:${colors[0]}`,
-			`--noise-dom-b:${colors[1]}`,
-			`--noise-dom-bar:${((songTime * 28) % 100).toFixed(2)}%`,
-			`--noise-dom-bar-op:${(amount > 0.3 ? Math.min(1, (amount - 0.3) * 1.5) : 0).toFixed(3)}`,
-			`transform:rotate(${tilt.toFixed(2)}deg) scale(${(1 + amount * 0.014).toFixed(3)})`,
-		);
-	}
-	return `${parts.join(";")};`;
+	if (right <= left || bottom <= wipe) return false;
+	paint.clip[0] = left;
+	paint.clip[1] = wipe;
+	paint.clip[2] = right;
+	paint.clip[3] = bottom;
+	return true;
+}
+
+export interface ContaminationLayer {
+	patches: DomPatch[];
+	time: number;
+	opacity: number;
 }
 
 interface DomContamination {
+	readonly layer: ContaminationLayer;
 	/** Returns false after retirement or when there is no drawable source. */
 	prepare(songTime: number): boolean;
 	infectPath(fromX: number, fromY: number, toX: number, toY: number, strength: number): void;
@@ -214,19 +161,17 @@ interface DomContamination {
 	dispose(): void;
 }
 
-/** Paint-only local echoes live INSIDE the drawable source, never above gameplay. */
+/** Follow the live elements; only source ink, never screen coordinates, is cached. */
 export function mountDomContamination(): DomContamination {
+	const layer: ContaminationLayer = { patches: [], time: 0, opacity: 1 };
 	let viewport: HTMLElement | null = null;
-	let overlay: HTMLDivElement | null = null;
+	let geometry: DomGeometry | null = null;
 	const targets: Target[] = [];
 	let previousTime: number | null = null;
 
 	function removePaint(target: Target): void {
-		target.paint?.remove();
+		target.paint?.raster?.dispose();
 		target.paint = null;
-		target.raster?.dispose();
-		target.raster = null;
-		target.css = "";
 		target.hold = 0;
 		target.quiet = 0;
 		target.heal = 0;
@@ -237,8 +182,9 @@ export function mountDomContamination(): DomContamination {
 	}
 
 	function reset(): void {
-		overlay?.remove();
-		overlay = null;
+		geometry?.dispose();
+		geometry = null;
+		layer.patches.length = 0;
 		viewport = null;
 		previousTime = null;
 		for (const target of targets) {
@@ -248,31 +194,19 @@ export function mountDomContamination(): DomContamination {
 		targets.length = 0;
 	}
 
-	function createPaint(target: Target): void {
-		const style = getComputedStyle(target.element);
-		target.radius = style.borderRadius;
-		target.backdrop = target.kind === "text" ? backdropColor(target.element) : "transparent";
-		const root = document.createElement("div");
-		root.dataset.noiseDomPatch = target.kind;
-		const fragment = document.createDocumentFragment();
-		if (target.kind === "card") {
-			const bar = document.createElement("div");
-			bar.dataset.noiseDomBar = "";
-			fragment.append(bar);
-		} else {
-			target.raster = createDomRaster(target.element, target.kind, target.rect.width, target.rect.height);
-			fragment.append(target.raster.canvas);
-		}
-		const heat = document.createElement("div");
-		heat.dataset.noiseDomHeat = "";
-		fragment.append(heat);
-		const line = document.createElement("div");
-		line.dataset.noiseDomHealLine = "";
-		fragment.append(line);
-		root.append(fragment);
-		overlay?.append(root);
-		target.paint = root;
-		target.css = "";
+	function createPaint(target: Target): DomPatch {
+		const { element, kind, rect, seed } = target;
+		const style = getComputedStyle(element);
+		const radius = (value: string): number => Math.min(rect.width / 2, rect.height / 2,
+			parseFloat(value) * (value.includes("%") ? Math.min(rect.width, rect.height) / 100 : 1));
+		target.inkDirty = false;
+		return {
+			element, kind, rect, seed, width: rect.width, height: rect.height, dpr: devicePixelRatio,
+			raster: null, clip: new Float32Array(4), amount: 0, heat: 0, heal: 0, hotX: 0, hotY: 0,
+			paper: kind === "text" ? backdropColor(element) : [0, 0, 0],
+			radii: [radius(style.borderTopLeftRadius), radius(style.borderTopRightRadius),
+				radius(style.borderBottomRightRadius), radius(style.borderBottomLeftRadius)],
+		};
 	}
 
 	function discover(source: HTMLElement): void {
@@ -288,21 +222,15 @@ export function mountDomContamination(): DomContamination {
 					state: createContaminationState(),
 					rect: rect(), visible: rect(),
 					coverage: emptyBounds(), patch: emptyBounds(),
-					transferred: 0, paint: null, raster: null,
-					backdrop: "transparent", radius: "0",
-					hold: 0, quiet: 0, heal: 0, burst: 0, contact: false, css: "",
+					transferred: 0, paint: null, inkDirty: false,
+					hold: 0, quiet: 0, heal: 0, burst: 0, contact: false,
 				});
 			}
 		};
 		add(cards, "card");
 		add(images, "image");
 		add(texts, "text");
-		overlay = document.createElement("div");
-		overlay.setAttribute("data-noise-dom-overlay", "");
-		overlay.setAttribute("aria-hidden", "true");
-		overlay.inert = true;
-		overlay.style.setProperty("--noise-dom-grain", grainTexture());
-		source.append(overlay);
+		geometry = watchDomGeometry(source, targets);
 	}
 
 	// Measure once BEFORE sweeping all coalesced pointer segments and before any paint writes.
@@ -316,37 +244,9 @@ export function mountDomContamination(): DomContamination {
 		const source = document.querySelector<HTMLElement>("[data-noise-native-viewport]");
 		if (!source) { if (viewport) reset(); return false; }
 		if (source !== viewport) discover(source);
+		geometry?.refresh();
 		const progress = clamp01((songTime - fadeStart) / (fadeEnd - fadeStart));
-		const opacity = String(1 - progress * progress * (3 - 2 * progress));
-		if (overlay && overlay.style.opacity !== opacity) overlay.style.opacity = opacity;
-		for (const target of targets) {
-			if (!target.element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
-				target.visible.width = target.visible.height = 0;
-				continue;
-			}
-			const bounds = target.element.getBoundingClientRect();
-			target.rect.left = bounds.left;
-			target.rect.top = bounds.top;
-			target.rect.width = bounds.width;
-			target.rect.height = bounds.height;
-			let left = Math.max(0, bounds.left);
-			let top = Math.max(0, bounds.top);
-			let right = Math.min(innerWidth, bounds.right);
-			let bottom = Math.min(innerHeight, bounds.bottom);
-			// Covers and clamped excerpts must not leak paint past their actual clipping ancestors.
-			for (let parent = target.element.parentElement; parent && parent !== viewport; parent = parent.parentElement) {
-				const style = getComputedStyle(parent);
-				if (style.overflowX !== "visible" || style.overflowY !== "visible") {
-					const clip = parent.getBoundingClientRect();
-					if (style.overflowX !== "visible") { left = Math.max(left, clip.left); right = Math.min(right, clip.right); }
-					if (style.overflowY !== "visible") { top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom); }
-				}
-			}
-			target.visible.left = left;
-			target.visible.top = top;
-			target.visible.width = Math.max(0, right - left);
-			target.visible.height = Math.max(0, bottom - top);
-		}
+		layer.opacity = 1 - progress * progress * (3 - 2 * progress);
 		return true;
 	}
 
@@ -394,11 +294,11 @@ export function mountDomContamination(): DomContamination {
 		playing: boolean,
 		pointer?: DomPointer,
 	): void {
-		if (!overlay) return;
+		if (!viewport) return;
+		layer.time = songTime;
+		layer.patches.length = 0;
 		const delta = playing && previousTime !== null ? Math.max(0, songTime - previousTime) : 0;
 		previousTime = songTime;
-		const slowTick = Math.floor(songTime * 15);
-		const glyphTick = Math.floor(songTime * 10);
 		const pulse = impulseAt(songTime);
 		for (const target of targets) {
 			const full = target.rect;
@@ -440,32 +340,25 @@ export function mountDomContamination(): DomContamination {
 				continue;
 			}
 			if (!full.width || !full.height || !visible.width || !visible.height) {
-				if (target.paint) removePaint(target);
+				target.element.removeAttribute("data-noise-dom-state");
 				continue;
 			}
-			if (!target.paint) {
-				createPaint(target);
-				if (!target.paint) continue;
+			let paint = target.paint;
+			if (!paint || target.inkDirty || paint.width !== full.width || paint.height !== full.height || paint.dpr !== devicePixelRatio) {
+				paint?.raster?.dispose();
+				target.paint = paint = createPaint(target);
 			}
-			const amount = Math.round(clamp01(visual) * 255) / 255;
-			if (target.raster && (target.raster.width !== full.width || target.raster.height !== full.height)) {
-				target.raster.dispose();
-				target.raster.canvas.remove();
-				target.raster = createDomRaster(target.element, target.kind === "image" ? "image" : "text", full.width, full.height);
-				target.paint.prepend(target.raster.canvas);
-			}
-			target.raster?.draw(amount, target.heal, heat, slowTick, glyphTick, target.seed);
-			const hotX = pointer?.present ? Math.max(0, Math.min(pointer.x - full.left, full.width)) : full.width / 2;
-			const hotY = pointer?.present ? Math.max(0, Math.min(pointer.y - full.top, full.height)) : full.height / 2;
-			const css = styleFor(target, amount, heat, hotX, hotY, slowTick, songTime);
-			if (css !== target.css) {
-				target.paint.style.cssText = css;
-				target.css = css;
-			}
+			if (!updatePatch(target, paint)) continue;
+			paint.amount = Math.round(clamp01(visual) * 255) / 255;
+			paint.heat = heat;
+			paint.heal = target.heal;
+			paint.hotX = pointer?.present ? Math.max(0, Math.min(pointer.x - full.left, full.width)) : full.width / 2;
+			paint.hotY = pointer?.present ? Math.max(0, Math.min(pointer.y - full.top, full.height)) : full.height / 2;
+			layer.patches.push(paint);
 			const state = coverage.fraction > 0 ? "covered" : target.heal > 0 ? "healing" : "residual";
 			if (target.element.dataset.noiseDomState !== state) target.element.dataset.noiseDomState = state;
 		}
 	}
 
-	return { prepare, infectPath, sample, reset, dispose: reset };
+	return { layer, prepare, infectPath, sample, reset, dispose: reset };
 }

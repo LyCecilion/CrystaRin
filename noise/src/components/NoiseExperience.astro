@@ -46,6 +46,30 @@ const entry = Astro.url.pathname === "/performance/" ? "performance" : "intro";
   </div>
   <div id="noise-curtain" aria-hidden="true" hidden></div>
   {dev && <button type="button" id="noise-launch" class="noise-launch" hidden>进入噪域</button>}
+  {dev && (
+    <details id="noise-profiler">
+      <summary>性能分析</summary>
+      <div>
+        <pre>等待演出帧…</pre>
+        <p></p>
+        <fieldset>
+          <legend>对照开关 · 收起后仍生效</legend>
+          <label><input type="checkbox" data-dom checked /> DOM 污染</label>
+          <label><input type="checkbox" data-material checked /> 噪域材质</label>
+        </fieldset>
+        <fieldset data-backdrop>
+          <legend>底图诊断 · 勾选暂停</legend>
+          <label><input type="checkbox" name="wavesPaused" /> 水波</label>
+          <label><input type="checkbox" name="typingPaused" /> 打字机</label>
+          <label><input type="checkbox" name="cssPaused" /> CSS 动画</label>
+          <label><input type="checkbox" name="frozen" /> 冻结底图纹理</label>
+        </fieldset>
+        <button type="button" data-export disabled>导出 JSON</button>
+        <button type="button" data-clear>清空</button>
+        <small>展开采样 · 收起停止 · 仅保存在本页</small>
+      </div>
+    </details>
+  )}
   <div class="noise-toolbar" id="noise-toolbar" role="group" aria-label="演出控制" hidden>
     <button type="button" id="noise-toggle">暂停</button>
     <button type="button" id="noise-restart">重播</button>

@@ -7,6 +7,7 @@
 
 <script>
 	import type { WavesManagerLike } from "@/types/waves";
+	import { isStandalone } from "@/utils/build-mode";
 	import { WavesRenderer } from "@/utils/waves-draw";
 
 	// ===========================================================================
@@ -62,6 +63,15 @@
 				canvas.setAttribute("aria-hidden", "true");
 				container.appendChild(canvas);
 				this.canvas = canvas;
+				if (isStandalone) {
+					canvas.addEventListener("animation-pause-change", () => {
+						if (canvas.hasAttribute("data-animation-paused")) {
+							this.cancelAnimation();
+						} else if (!this.reducedMotion && !document.hidden) {
+							this.startAnimation();
+						}
+					});
+				}
 
 				// 隐藏静态占位 SVG,由动画 canvas 无缝接管
 				// (canvas 首帧 offset=0,与占位逐像素一致,隐藏瞬间无跳变)
@@ -155,6 +165,7 @@
 
 		private startAnimation(): void {
 			if (this.animationId !== null || !this.renderer) return;
+			if (isStandalone && this.canvas?.hasAttribute("data-animation-paused")) return;
 			const animate = () => {
 				if (!this.renderer || !this.canvas) return;
 				try {
