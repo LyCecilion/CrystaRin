@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prepareChart } from "./chart";
-import { fitPerformanceViewport, projectPerformanceStage, unprojectPresentation } from "./performance-viewport";
-import { createPointerInfection } from "./pointer-infection";
-import { postFxOverscan } from "./postfx-settings";
+import { prepareChart } from "../src/engine/chart";
+import { fitPerformanceViewport, projectPerformanceStage, unprojectPresentation } from "../src/engine/performance-viewport";
+import { createPointerInfection } from "../src/engine/pointer-infection";
+import { postFxOverscan } from "../src/engine/postfx-settings";
 
 test("phone, tablet and intermediate ratios use the entire viewport without borders", () => {
 	for (const [width, height] of [[1600, 900], [1440, 900], [1280, 960], [1568, 889]]) {

@@ -7,8 +7,8 @@ import { chromium } from "playwright-core";
 // Exercise the real material, masks and original images; no Astro server or mock GL.
 const bundle = await build({
 	stdin: {
-		contents: `export { createPhiraMaterial, loadPhiraAssets } from "./src-noise/engine/phira-material";
-			export { fitPerformanceViewport } from "./src-noise/engine/performance-viewport";`,
+		contents: `export { createPhiraMaterial, loadPhiraAssets } from "./src/engine/phira-material";
+			export { fitPerformanceViewport } from "./src/engine/performance-viewport";`,
 		resolveDir: fileURLToPath(new URL("../", import.meta.url)),
 	},
 	bundle: true, write: false, format: "iife", globalName: "stageRegression",

@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const [input, output, notesOutput, ...extra] = process.argv.slice(2);
 if (!input || !output || extra.length) {
-	throw new Error("Usage: node scripts/prepare-noise-chart.mjs <official-chart.json> <output.json> [notes-output.json]");
+	throw new Error("Usage (from noise/): node scripts/prepare-noise-chart.mjs <official-chart.json> <output.json> [notes-output.json]");
 }
 
 const chart = JSON.parse(await readFile(input, "utf8"));

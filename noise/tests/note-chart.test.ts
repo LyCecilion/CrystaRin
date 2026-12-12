@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareChart, sampleChart } from "./chart";
-import { createNotePerformanceFrame, prepareNoteChart, sampleNoteChart } from "./note-chart";
-import type { LineFrame } from "./types";
+import { prepareChart, sampleChart } from "../src/engine/chart";
+import { createNotePerformanceFrame, prepareNoteChart, sampleNoteChart } from "../src/engine/note-chart";
+import type { LineFrame } from "../src/engine/types";
 
 const close = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const scale = 1000 / (2 * 0.83175);

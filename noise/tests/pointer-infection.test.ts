@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareChart } from "./chart";
-import { createPointerInfection } from "./pointer-infection";
+import { prepareChart } from "../src/engine/chart";
+import { createPointerInfection } from "../src/engine/pointer-infection";
 
 const stage = { left: 0, top: 0, width: 1000, height: 1000 };
 const data = prepareChart({ formatVersion: 3, offset: 0, judgeLineList: [], blockAreaList: [{

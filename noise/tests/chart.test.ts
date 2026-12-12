@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareChart, sampleChart, isPointBlocked, lastBlockedOnPath, type NoiseChart } from "./chart";
-import type { AreaFrame } from "./types";
+import { prepareChart, sampleChart, isPointBlocked, lastBlockedOnPath, type NoiseChart } from "../src/engine/chart";
+import type { AreaFrame } from "../src/engine/types";
 
 const block = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
 	topRightPercentage: { x: 0.6, y: 0.6 }, bottomLeftPercentage: { x: 0.4, y: 0.4 },

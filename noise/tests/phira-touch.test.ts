@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPhiraTouchMask } from "./phira-touch";
-import type { PhiraImage, PhiraTouch } from "./phira-types";
+import { createPhiraTouchMask } from "../src/engine/phira-touch";
+import type { PhiraImage, PhiraTouch } from "../src/engine/phira-types";
 
 const solid = (red = 255, alpha = 255): PhiraImage => ({ width: 1, height: 1, pixels: new Uint8Array([red, 0, 0, alpha]) });
 const finger = (id: number, strength = 1): PhiraTouch => ({ id, x: 0.5, y: 0.5, strength });

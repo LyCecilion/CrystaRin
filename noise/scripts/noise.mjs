@@ -10,12 +10,13 @@ if (!["dev", "build", "preview"].includes(command)) {
 	process.exit(1);
 }
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const outDir = "dist-noise";
 const require = createRequire(import.meta.url);
 // Keep these target-specific servers in the foreground, including when launched by an agent.
 const env = {
 	...process.env,
-	CRYSTARIN_BUILD: "noise",
+	ASTRO_OUT_DIR: outDir,
 	ASTRO_DEV_BACKGROUND: "1",
 	ASTRO_PREVIEW_BACKGROUND: "1",
 };
@@ -38,7 +39,12 @@ if (command === "build") {
 	run("tsx", ["scripts/generate-lqips.ts"]);
 }
 
-run("astro", [command, ...(command === "build" ? ["--force"] : ["--ignore-lock"]), ...args]);
+run("astro", [
+	command,
+	"--config", "noise/astro.config.mjs",
+	command === "build" ? "--force" : "--ignore-lock",
+	...args,
+]);
 
 if (command === "build") {
 	run("tsx", ["scripts/prune-pio-assets.ts"]);
@@ -46,10 +52,13 @@ if (command === "build") {
 	run("tsx", ["scripts/minify-inline-scripts.ts"]);
 	run("tsx", ["scripts/run-pagefind.ts"]);
 	// License/provenance travel with the executable; ordinary blog builds stay MIT.
-	for (const name of ["LICENSE", "NOTICE"]) {
-		copyFileSync(path.join(root, "src-noise", name), path.join(root, "dist-noise", `NOISE-${name}`));
+	for (const [source, target] of [
+		["LICENSE", "NOISE-LICENSE"],
+		["NOTICE", "NOISE-NOTICE"],
+		["src/signal/LICENSE", "SIGNAL-LICENSE"],
+		["src/signal/NOTICE.txt", "SIGNAL-NOTICE"],
+		["src/signal/assets/OFL.txt", "SIGNAL-FONT-LICENSE"],
+	]) {
+		copyFileSync(path.join(root, "noise", source), path.join(root, outDir, target));
 	}
-	copyFileSync(path.join(root, "src-noise", "signal", "LICENSE"), path.join(root, "dist-noise", "SIGNAL-LICENSE"));
-	copyFileSync(path.join(root, "src-noise", "signal", "NOTICE.txt"), path.join(root, "dist-noise", "SIGNAL-NOTICE"));
-	copyFileSync(path.join(root, "src-noise", "signal", "assets", "OFL.txt"), path.join(root, "dist-noise", "SIGNAL-FONT-LICENSE"));
 }

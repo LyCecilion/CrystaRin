@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
 
-// Run against `pnpm preview:noise --port 4326` after a production build.
+// Start `pnpm preview:noise --port 4326` from the repository root after a production build.
 const base = process.env.BASE_URL;
 if (!base) throw new Error("Set BASE_URL to the production noise preview URL (not the dev server).");
 const browser = await chromium.launch({

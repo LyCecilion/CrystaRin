@@ -1,5 +1,5 @@
 import { url } from "@/utils/url-utils";
-import { isNoiseBuild } from "@/utils/build-mode";
+import { isStandalone } from "@/utils/build-mode";
 import { isHomePage as isHomePath } from "./layout-utils";
 /**
  * 导航工具函数
@@ -24,7 +24,7 @@ export function navigateToPage(
 		return;
 	}
 
-	if (isNoiseBuild) {
+	if (isStandalone) {
 		const destination = new URL(url, window.location.href);
 		if (
 			destination.origin === window.location.origin &&
@@ -161,7 +161,7 @@ export function getCurrentPath(): string {
  */
 export function isHomePage(): boolean {
 	const path = getCurrentPath();
-	if (isNoiseBuild && isHomePath(path)) return true;
+	if (isStandalone && isHomePath(path)) return true;
 	return path === url("/") || path === url("");
 }
 

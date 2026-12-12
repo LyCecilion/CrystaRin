@@ -426,9 +426,6 @@ importers:
       pinyin-pro:
         specifier: ^3.29.5
         version: 3.29.5
-      playwright-core:
-        specifier: ^1.65.1
-        version: 1.65.1
       postcss-import:
         specifier: ^16.1.1
         version: 16.2.0(postcss@8.5.33)
@@ -441,6 +438,18 @@ importers:
       subset-font:
         specifier: ^2.9.0
         version: 2.9.0
+
+  noise:
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      playwright-core:
+        specifier: ^1.65.1
+        version: 1.65.1
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@26.4.1)
 
 packages:
 

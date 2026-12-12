@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPhiraMasks } from "./phira-masks";
-import type { AreaFrame } from "./types";
+import { createPhiraMasks } from "../src/engine/phira-masks";
+import type { AreaFrame } from "../src/engine/types";
 
 const noise = { width: 1, height: 1, pixels: new Uint8Array([128, 128, 128, 255]) };
 const stage = { left: 0, top: 0, width: 32, height: 32 };

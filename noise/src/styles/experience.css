@@ -1,4 +1,4 @@
-html[data-build="noise"] { scrollbar-gutter: auto; scrollbar-width: none; }
+html[data-standalone] { scrollbar-gutter: auto; scrollbar-width: none; }
 html[data-noise-surface="gate"], html[data-noise-surface="ended"] { overflow: hidden; background: #000; color-scheme: dark; }
 #noise-experience {
 	position: fixed;

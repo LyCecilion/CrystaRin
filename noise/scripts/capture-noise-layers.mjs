@@ -5,9 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { collectSceneLayers } from "../src-noise/engine/scene-layout.ts";
+import { collectSceneLayers } from "../src/engine/scene-layout.ts";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const output = path.join(root, "public/noise-scene");
 const dist = path.join(root, "dist-noise");
 const gutter = 24;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPostFxTimelineFrame, samplePostFxTimeline } from "./postfx-timeline";
+import { createPostFxTimelineFrame, samplePostFxTimeline } from "../src/engine/postfx-timeline";
 
 function close(actual: number, expected: number): void {
 	assert.ok(Math.abs(actual - expected) < 0.00001, `${actual} != ${expected}`);

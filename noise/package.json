@@ -1,0 +1,23 @@
+{
+  "name": "@crystarin/noise",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "node scripts/noise.mjs dev",
+    "build": "node scripts/noise.mjs build",
+    "preview": "node scripts/noise.mjs preview",
+    "type-check": "tsc --noEmit --isolatedDeclarations",
+    "test": "tsx --test tests/*.test.ts",
+    "test:grid": "node tests/check-noise-grid.mjs",
+    "test:dom": "node tests/check-noise-dom.mjs",
+    "test:stage": "node tests/check-noise-stage.mjs",
+    "test:performance": "node tests/check-noise-performance.mjs",
+    "capture": "node scripts/capture-noise-layers.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1",
+    "sharp": "^0.35.5"
+  }
+}

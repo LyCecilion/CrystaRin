@@ -74,7 +74,7 @@ const entry = Astro.url.pathname === "/performance/" ? "performance" : "intro";
 </section>
 
 <style is:global>
-  html[data-build="noise"]:not([data-noise-surface]) body::after {
+  html[data-standalone]:not([data-noise-surface]) body::after {
     content: ""; position: fixed; inset: 0; background: #000; z-index: 9999;
   }
   /* Black after SIGNAL, then a slow exposure of the blog instead of a hard page swap. */
