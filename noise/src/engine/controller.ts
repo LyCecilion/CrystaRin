@@ -22,6 +22,7 @@ import { fitPerformanceViewport, projectPerformanceStage, unprojectPresentation 
 import { prepareSignalIntro, type SignalIntro } from "./signal-intro";
 import { createDifficultyNoise, type DifficultyNoise } from "./difficulty-noise";
 import { prepareHomepage, type PreparedHomepage } from "./prepare-homepage";
+import { Profiler } from "./profiler";
 
 type Phase = "checking" | "opening" | "selection" | "prelude" | "handoff" | "quiet" | "performance" | "paused" | "ended" | "browse";
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -71,6 +72,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 	const notesState = { enabled: true };
 	const noteFrame = createNotePerformanceFrame();
 	const contamination = mountDomContamination();
+	const profiler = dev ? new Profiler(root, postfx, () => contamination.reset(), applyStageLayers) : undefined;
 	const inputStage: Stage = { left: 0, top: 0, width: 0, height: 0 };
 	let stage: Stage = { ...inputStage };
 	let presentationScale = postFxOverscan;
@@ -115,10 +117,11 @@ export function mountNoiseExperience(root: HTMLElement): void {
 		onEnter() {}, onExit() {},
 	});
 	const native = mountNativeTakeover(root, {
-		postfx, notes: notesState, frame: samplePerformance,
+		postfx, notes: notesState, frame: samplePerformance, profiler, overlay: contamination.layer,
 		canEnter: () => !terminal && !scene.active,
 		onEnter() {},
 		onExit(_music, reason) {
+			profiler?.release();
 			warm = false;
 			contamination.reset();
 			if (reason && !terminal && !disposed) showFailure(reason);
@@ -132,6 +135,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 		if (ok !== undefined) node.dataset.ok = String(ok);
 	}
 	function setPhase(next: Phase): void {
+		profiler?.split();
 		phase = next;
 		root.dataset.phase = next;
 		root.dataset.state = next === "performance" ? "playing" : next;
@@ -154,7 +158,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 	}
 	/** Only layers that need a valid stage withdraw; postfx, audio and the blog keep going. */
 	function applyStageLayers(): void {
-		if (phase === "performance") native.setNoise(stageOk);
+		if (phase === "performance") native.setNoise(stageOk && profiler?.material !== false);
 	}
 	function clearCurtain(): void {
 		curtain.hidden = true;
@@ -222,7 +226,11 @@ export function mountNoiseExperience(root: HTMLElement): void {
 		if (!chart || terminal || disposed || phase === "quiet" || phase === "handoff" || resumePhase === "quiet") return undefined;
 		try {
 			const songTime = audio.element.currentTime;
+			const profile = phase === "performance" && !audio.element.paused
+				? profiler?.begin(nowMs, songTime) : undefined;
+			frame.profile = profile;
 			const sampled = sampleChart(chart, songTime, stage.width, stage.height);
+			profile?.mark("chart");
 			const playing = phase === "performance" && !audio.element.paused;
 			if (phase === "performance" || resumePhase === "performance") {
 				if (!postFxStarted && songTime >= postFxStart) {
@@ -230,10 +238,16 @@ export function mountNoiseExperience(root: HTMLElement): void {
 					postfx.enabled = true;
 					syncPresentation();
 				}
-				contaminationActive = stageOk && contamination.prepare(songTime);
+				contaminationActive = stageOk && profiler?.dom !== false && contamination.prepare(songTime);
+				if (contaminationActive) profile?.mark("layout");
 				if (stageOk) {
+					const pointerStart = profile ? performance.now() : 0;
 					infection.sample(chart, inputStage, songTime, nowMs, playing);
-					if (contaminationActive) contamination.sample(sampled.areas, stage, songTime, playing, infection.pointer);
+					profile?.mark("pointer", pointerStart);
+					if (contaminationActive) {
+						contamination.sample(sampled.areas, stage, songTime, playing, infection.pointer);
+						profile?.mark("paint");
+					}
 				}
 			}
 			audio.setPollution(infection.pointer.strength);
@@ -247,7 +261,9 @@ export function mountNoiseExperience(root: HTMLElement): void {
 			}
 			frame.stage = stage; frame.chart = sampled; frame.time = songTime; frame.touchTime = nowMs / 1000;
 			if (notesState.enabled && noteChart && stageOk) {
+				const start = profile ? performance.now() : 0;
 				sampleNoteChart(noteChart, songTime, sampled.lines, stage.width, stage.height, noteFrame);
+				profile?.mark("notes", start);
 				frame.notes = noteFrame;
 			} else frame.notes = undefined;
 			if (dev && nowMs - lastUi > 150) { syncUi(); lastUi = nowMs; }
@@ -391,6 +407,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 	}
 	function resize(): void {
 		if (disposed || terminal) return;
+		profiler?.split();
 		const viewport = fitPerformanceViewport(innerWidth, innerHeight);
 		stage = viewport.stage;
 		syncPresentation();
@@ -549,13 +566,17 @@ export function mountNoiseExperience(root: HTMLElement): void {
 		version++;
 		cancelVisuals();
 		setPhase("ended"); // Black first. Restoring source nodes can never flash on screen.
-		root.setAttribute("aria-hidden", "true");
-		root.inert = true;
+		const keepReport = dev && !disposed && profiler?.hasReport;
+		if (keepReport) root.dataset.report = "true";
+		if (!keepReport) {
+			root.setAttribute("aria-hidden", "true");
+			root.inert = true;
+		}
 		listeners.abort();
 		audio.dispose(); intro?.dispose(); difficultyNoise?.dispose();
 		native.dispose(); scene.dispose(); contamination.dispose(); postfxControls?.dispose(); homepage?.dispose();
 		signalCanvas.width = signalCanvas.height = 1;
-		document.body.inert = true;
+		if (!keepReport) document.body.inert = true;
 	}
 	function dispose(): void {
 		if (disposed) return;
@@ -570,6 +591,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 	root.addEventListener("noise-postfx-change", syncPresentation, { signal });
 	// A background tab never pauses the show: the song runs on and the stage catches up on repaint.
 	document.addEventListener("visibilitychange", () => {
+		profiler?.split();
 		if (!document.hidden) resize();
 	}, { signal });
 	document.addEventListener("pointermove", event => {
@@ -593,6 +615,7 @@ export function mountNoiseExperience(root: HTMLElement): void {
 	}, { signal });
 	window.addEventListener("pageshow", event => { if (event.persisted && !terminal) resize(); }, { signal });
 	if (dev) {
+		audio.element.addEventListener("seeking", () => profiler?.split(), { signal });
 		const browse = () => {
 			version++; cancelVisuals(); audio.pause(); intro?.pause(); contamination.reset();
 			for (const [node, inert] of sourceElements) node.inert = inert;

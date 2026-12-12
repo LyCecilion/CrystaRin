@@ -6,6 +6,9 @@ import { loadPostFxAssets } from "./postfx-assets";
 import type { PostFxState } from "./postfx-settings";
 import { loadNoteAssets } from "./note-assets";
 import type { NotePerformanceState } from "./note-types";
+import type { Profiler } from "./profiler";
+import { applyBackdrop, performanceBackdrop } from "./backdrop";
+import type { ContaminationLayer } from "./dom-contamination";
 
 export interface NativeTakeover {
 	readonly active: boolean;
@@ -25,6 +28,8 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 	onExit: (withMusic: boolean, reason?: string) => void;
 	canEnter: (withMusic: boolean) => boolean;
 	frame?: (nowMs: number) => PhiraFrame | undefined;
+	profiler?: Profiler;
+	overlay: ContaminationLayer;
 	postfx: PostFxState;
 	notes: NotePerformanceState;
 }): NativeTakeover {
@@ -70,7 +75,8 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 	let disposed = false;
 	let running = true;
 	let performanceMode = false;
-	let dirty = true;
+	let forced: "resize" | "scroll" | "present" | "unfreeze" | undefined;
+	let frozen = false;
 	let version = 0;
 	let animation = 0;
 	let watchdog = 0;
@@ -98,6 +104,12 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 		ready = null;
 		presentation?.reject(new Error(reason || "实时舞台已退出"));
 		presentation = null;
+		if (performanceMode) {
+			applyBackdrop(viewport);
+			hooks.profiler?.resetBackdrop();
+		}
+		options.overlay = undefined;
+		frozen = false;
 		// Retain the spacer until the same nodes and their finished paint are back.
 		for (const { element, anchor } of moved) {
 			anchor.replaceWith(element);
@@ -178,7 +190,7 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 		canvas.style.height = hold.style.height = `${innerHeight}px`;
 		compositor.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2));
 		syncHeight();
-		dirty = true;
+		forced = "resize";
 		clearTimeout(watchdog);
 		watchdog = window.setTimeout(() => exit("未收到原生绘制帧，已恢复真实首页；请检查 Chrome 的 HTML-in-Canvas 支持"), 5000);
 		requestPaint();
@@ -229,6 +241,8 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 				(fixed.has(element) ? viewport : scroller).append(element);
 			}
 			finishEntrance(viewport);
+			if (withMusic) applyBackdrop(viewport, hooks.profiler?.backdrop ?? performanceBackdrop);
+			options.overlay = withMusic ? hooks.overlay : undefined;
 			compositor = createSceneCompositor(canvas, [{ id: "viewport", element: viewport }], getComputedStyle(document.documentElement).backgroundColor, phiraAssets, postfxAssets, noteAssets);
 			canvas.hidden = false;
 			ready = Promise.withResolvers<boolean>();
@@ -246,14 +260,24 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 		if ((!active && !pending) || !compositor) return;
 		try {
 			const changed = (event as Event & { changedElements?: Element[] }).changedElements;
-			if (!changed || changed.length) dirty = true;
+			const freeze = performanceMode && hooks.profiler?.backdrop.frozen === true;
+			if (frozen && !freeze) forced = "unfreeze";
+			frozen = freeze;
+			const dirty = !freeze && (!!forced || !changed || changed.includes(viewport));
 			syncHeight();
+			const profile = options.noise?.profile;
+			if (performanceMode && running) hooks.profiler?.paint(canvas, dirty, changed, viewport, forced);
+			forced = undefined;
 			if (dirty) {
 				compositor.updateElement("viewport", viewport);
-				dirty = false;
+				profile?.mark("upload");
 			}
 			if (!compositor || (!active && !pending)) return;
 			compositor.render(rectangles, options);
+			if (profile && options.noise) {
+				profile.finish(canvas, options.effect, !!options.noise.notes);
+				options.noise.profile = undefined;
+			}
 			hold.hidden = true;
 			clearTimeout(watchdog);
 			presentation?.resolve();
@@ -283,7 +307,7 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 		refreshAnimation();
 	}, { signal });
 	window.addEventListener("scroll", () => {
-		if (active || pending) { syncHeight(); dirty = true; requestPaint(); }
+		if (active || pending) { syncHeight(); forced = "scroll"; requestPaint(); }
 	}, { signal, passive: true });
 	window.addEventListener("resize", () => {
 		if (!active && !pending) return;
@@ -310,7 +334,7 @@ export function mountNativeTakeover(root: HTMLElement, hooks: {
 			const pending = Promise.withResolvers<void>();
 			presentation = pending;
 			options.effect = enabled;
-			dirty = true;
+			forced = "present";
 			clearTimeout(watchdog);
 			watchdog = window.setTimeout(() => exit("实时舞台画面准备超时"), 5000);
 			requestPaint();

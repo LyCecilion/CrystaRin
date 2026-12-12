@@ -170,7 +170,7 @@ try {
 	const pixels = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer();
 	assert.equal(pixels.some(value => value !== 0), false, "every visible pixel must be black at the end");
 	assert.equal(await page.locator("audio").evaluate(audio => audio.paused && !audio.getAttribute("src")), true);
-	assert.equal(await page.locator("#noise-native-canvas, #noise-native-hold, [data-noise-dom-overlay]").count(), 0);
+	assert.equal(await page.locator("#noise-native-canvas, #noise-native-hold, [data-noise-dom-state]").count(), 0);
 	assert.deepEqual(lateAssets, [], "the prepared performance must not request further compiled assets");
 	assert.deepEqual(errors, []);
 	console.log("natural offline completion, pure black and released rendering/audio: passed");

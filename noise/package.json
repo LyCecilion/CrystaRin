@@ -12,6 +12,7 @@
     "test:grid": "node tests/check-noise-grid.mjs",
     "test:dom": "node tests/check-noise-dom.mjs",
     "test:stage": "node tests/check-noise-stage.mjs",
+    "test:mask": "node tests/check-noise-mask.mjs",
     "test:performance": "node tests/check-noise-performance.mjs",
     "capture": "node scripts/capture-noise-layers.mjs"
   },

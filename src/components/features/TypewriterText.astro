@@ -25,6 +25,8 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
   data-pause-time={pauseTime}></span>
 
 <script>
+  import { isStandalone } from "@/utils/build-mode";
+
   class TypewriterEffect {
     private element: HTMLElement;
     private texts: string[];
@@ -51,6 +53,9 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
       this.speed = parseInt(element.dataset.speed || "100");
       this.deleteSpeed = parseInt(element.dataset.deleteSpeed || "50");
       this.pauseTime = parseInt(element.dataset.pauseTime || "2000");
+      if (isStandalone) {
+        element.addEventListener("animation-pause-change", this.syncAnimation);
+      }
 
       // 如果有多条文本且未启用打字机效果，随机显示一条
       if (this.texts.length > 1 && !this.isTypewriterEnabled()) {
@@ -83,7 +88,17 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
       return this.texts[this.currentTextIndex] || "";
     }
 
+    private syncAnimation = () => {
+      if (this.timeoutId !== null) clearTimeout(this.timeoutId);
+      this.timeoutId = null;
+      this.type();
+    };
+
     private type() {
+      if (isStandalone && this.element.hasAttribute("data-animation-paused")) {
+        this.element.textContent = this.getCurrentText();
+        return;
+      }
       const currentText = this.getCurrentText();
       const segments = this.segmentText(currentText);
 
@@ -129,6 +144,9 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
     }
 
     public destroy() {
+      if (isStandalone) {
+        this.element.removeEventListener("animation-pause-change", this.syncAnimation);
+      }
       if (this.timeoutId) {
         clearTimeout(this.timeoutId);
       }

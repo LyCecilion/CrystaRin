@@ -12,7 +12,7 @@ export interface SliceOffset {
 const DOM_IMPULSES: readonly number[] = [26, 65.2];
 
 /** Block glyphs preserve the deliberately damaged, potentially unreadable signal. */
-const GLYPHS = "▤▥▦▧▨▩◇◆▰▱▢▣◢◣◤◥▚▞╳▍▎▏";
+export const GLYPHS = "▤▥▦▧▨▩◇◆▰▱▢▣◢◣◤◥▚▞╳▍▎▏";
 
 /** Digital steps keep the tearing from looking like a smooth CSS tween. */
 export function quantize(value: number, step: number): number {
@@ -74,20 +74,19 @@ export function sliceOffsets(
 	heat: number,
 	tick: number,
 	seed: number,
+	offsets: SliceOffset[] = [],
 ): SliceOffset[] {
 	const amplitude = kind === "image" ? 26 : 16;
 	const strength =
 		Math.max(0, Math.min(1, level)) * (0.55 + 0.45 * Math.max(0, Math.min(1, heat)));
-	const offsets: SliceOffset[] = [];
 	for (let index = 0; index < count; index++) {
 		const direction = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
 		const jitter = noiseUnit(seed, tick, index) * 2 - 1;
-		offsets.push({
-			x: quantize(strength * amplitude * (direction * 1.1 + jitter * 0.7), 2),
-			y: quantize(strength * 4 * (noiseUnit(seed ^ 5, tick, index) * 2 - 1), 2),
-			scaleX: 1 + (noiseUnit(seed ^ 9, tick, index) * 2 - 1) * 0.05 * strength,
-			scaleY: 1 + (noiseUnit(seed ^ 13, tick, index) * 2 - 1) * 0.03 * strength,
-		});
+		const offset = offsets[index] ??= { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+		offset.x = quantize(strength * amplitude * (direction * 1.1 + jitter * 0.7), 2);
+		offset.y = quantize(strength * 4 * (noiseUnit(seed ^ 5, tick, index) * 2 - 1), 2);
+		offset.scaleX = 1 + (noiseUnit(seed ^ 9, tick, index) * 2 - 1) * 0.05 * strength;
+		offset.scaleY = 1 + (noiseUnit(seed ^ 13, tick, index) * 2 - 1) * 0.03 * strength;
 	}
 	return offsets;
 }
